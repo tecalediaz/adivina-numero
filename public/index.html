@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e1024">
+  <title>Adiviná el número · 2 jugadores</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="app">
+    <!-- Inicio -->
+    <section id="home" class="screen">
+      <header class="brand">
+        <div class="brand-num">0<span>–</span>1000</div>
+        <h1>Adiviná el número</h1>
+        <p class="sub">Duelo para dos celulares. El primero que lo encuentra, gana.</p>
+      </header>
+
+      <label class="field">
+        <span>Tu nombre</span>
+        <input id="name" maxlength="16" autocomplete="nickname" placeholder="Ej: Juan">
+      </label>
+
+      <button id="btn-create" class="btn primary">Crear partida</button>
+
+      <div class="divider"><span>o unite con un código</span></div>
+
+      <form id="join-form" class="join">
+        <input id="join-code" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABCD" aria-label="Código de la partida">
+        <button class="btn secondary" type="submit">Unirme</button>
+      </form>
+
+      <p id="home-error" class="error" role="alert"></p>
+    </section>
+
+    <!-- Esperando rival -->
+    <section id="waiting" class="screen" hidden>
+      <p class="label">Pasale este código a tu rival</p>
+      <div id="wait-code" class="big-code">····</div>
+      <button id="btn-share" class="btn secondary">Compartir invitación</button>
+      <div class="waiting-dots"><span></span><span></span><span></span></div>
+      <p class="sub">Esperando que se una el otro jugador…</p>
+      <button class="btn ghost js-leave">Cancelar</button>
+    </section>
+
+    <!-- Juego -->
+    <section id="game" class="screen" hidden>
+      <div class="scoreboard">
+        <div class="player me">
+          <span class="pname" id="me-name">Vos</span>
+          <span class="pcount"><b id="me-attempts">0</b> intentos</span>
+        </div>
+        <div class="vs">
+          <span class="room-code" id="game-code">----</span>
+          <span class="round" id="round">Ronda 1</span>
+        </div>
+        <div class="player opp">
+          <span class="pname"><i id="opp-dot" class="dot"></i><span id="opp-name">Rival</span></span>
+          <span class="pcount"><b id="opp-attempts">0</b> intentos</span>
+        </div>
+      </div>
+
+      <div class="range">
+        <p class="label">Está entre</p>
+        <div class="range-nums"><span id="low">0</span><span class="and">y</span><span id="high">1000</span></div>
+        <div class="bar"><div id="bar-fill" class="bar-fill"></div></div>
+      </div>
+
+      <div id="hint" class="hint">Escribí un número y probá suerte</div>
+
+      <form id="guess-form" class="guess">
+        <input id="guess" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="500" aria-label="Tu número">
+        <button id="btn-guess" class="btn primary" type="submit">Probar</button>
+      </form>
+      <p id="game-error" class="error" role="alert"></p>
+
+      <ol id="history" class="history" aria-label="Tus intentos"></ol>
+
+      <button class="btn ghost js-leave">Salir de la partida</button>
+
+      <!-- Final -->
+      <div id="result" class="result" hidden>
+        <div class="result-card">
+          <p id="result-emoji" class="result-emoji">🏆</p>
+          <h2 id="result-title">¡Ganaste!</h2>
+          <p class="sub">El número era</p>
+          <div id="result-secret" class="big-code secret">0</div>
+          <p id="result-detail" class="sub"></p>
+          <button id="btn-rematch" class="btn primary">Revancha</button>
+          <p id="rematch-status" class="sub small"></p>
+          <button class="btn ghost js-leave">Salir</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
