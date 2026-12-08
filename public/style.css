@@ -208,16 +208,16 @@ input:focus { border-color: var(--me); }
 .w-opp { color: var(--opp); }
 
 .rounds { background: var(--card); border-radius: var(--radius); padding: 14px 16px; }
-.rounds h3 { margin: 0 0 4px; font-size: 15px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.2px; }
+.rounds h2 { margin: 0 0 4px; font-size: 15px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.2px; }
 .leader { margin: 0 0 10px; font-weight: 700; }
 .rounds-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .rounds-list li {
   display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center;
   padding: 8px 10px; border-radius: 12px; background: var(--bg2); font-size: 14px;
-  border-left: 4px solid var(--line);
+  border: 2px solid var(--line);
 }
-.rounds-list li.won-me { border-left-color: var(--me); }
-.rounds-list li.won-opponent { border-left-color: var(--opp); }
+.rounds-list li.won-me { border-color: var(--me); }
+.rounds-list li.won-opponent { border-color: var(--opp); }
 .rounds-list .r-num { color: var(--muted); font-variant-numeric: tabular-nums; }
 .rounds-list .r-secret { font-weight: 800; font-variant-numeric: tabular-nums; }
 .result-score { margin: 0; font-weight: 800; font-size: 18px; }
