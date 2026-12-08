@@ -77,26 +77,49 @@ test('partida completa entre dos jugadores', async () => {
     const bad = await post(base, '/api/guess', { ...a.body, guess: 1001 });
     assert.strictEqual(bad.status, 400);
 
-    // Beto adivina por búsqueda binaria
+    // Arranca el que creó la partida: Beto no puede jugar todavía
+    assert.strictEqual(playingA.turn, 'me');
+    const early = await post(base, '/api/guess', { ...b.body, guess: 500 });
+    assert.strictEqual(early.status, 409);
+    assert.match(early.body.error, /turno/);
+
+    // Se turnan con búsqueda binaria hasta que alguien acierta
+    const seats = [a.body, b.body];
     let low = 0;
     let high = 1000;
     let hint;
     let tries = 0;
+    let lastSeat;
     do {
+      lastSeat = seats[tries % 2];
       const mid = Math.floor((low + high) / 2);
-      const r = await post(base, '/api/guess', { ...b.body, guess: mid });
+      const r = await post(base, '/api/guess', { ...lastSeat, guess: mid });
+      assert.strictEqual(r.status, 200);
       hint = r.body.hint;
       if (hint === 'mayor') low = mid + 1;
       if (hint === 'menor') high = mid - 1;
       tries += 1;
+      // El mismo jugador no puede jugar dos veces seguidas
+      if (hint !== 'correcto') {
+        const twice = await post(base, '/api/guess', { ...lastSeat, guess: low });
+        assert.strictEqual(twice.status, 409);
+      }
     } while (hint !== 'correcto' && tries < 20);
     assert.strictEqual(hint, 'correcto');
-    assert.ok(tries <= 10);
 
     const endA = await evA.next((s) => s.status === 'finished');
-    assert.strictEqual(endA.winner, 'opponent');
-    assert.strictEqual(endA.opponent.attempts, tries);
+    assert.strictEqual(endA.winner, lastSeat === a.body ? 'me' : 'opponent');
+    assert.strictEqual(endA.history.length, tries);
+    assert.strictEqual(endA.history[0].by, 'me');
+    assert.strictEqual(endA.me.attempts + endA.opponent.attempts, tries);
     assert.strictEqual(typeof endA.secret, 'number');
+    // Marcador e historial de rondas
+    assert.strictEqual(endA.rounds.length, 1);
+    assert.strictEqual(endA.rounds[0].winner, endA.winner);
+    assert.strictEqual(endA.rounds[0].secret, endA.secret);
+    assert.strictEqual(endA.rounds[0].attempts, tries);
+    assert.strictEqual(endA.me.wins + endA.opponent.wins, 1);
+    assert.strictEqual(endA.winner === 'me' ? endA.me.wins : endA.opponent.wins, 1);
 
     // No se puede seguir adivinando
     const late = await post(base, '/api/guess', { ...a.body, guess: 1 });
@@ -109,8 +132,10 @@ test('partida completa entre dos jugadores', async () => {
     await post(base, '/api/rematch', b.body);
     const r2 = await evA.next((s) => s.round === 2);
     assert.strictEqual(r2.status, 'playing');
-    assert.strictEqual(r2.me.attempts, 0);
-    assert.strictEqual(r2.opponent.attempts, 0);
+    assert.strictEqual(r2.history.length, 0);
+    assert.strictEqual(r2.turn, 'opponent', 'en la ronda 2 arranca el otro jugador');
+    assert.strictEqual(r2.rounds.length, 1, 'el historial de rondas se conserva');
+    assert.strictEqual(r2.me.wins + r2.opponent.wins, 1);
 
     evA.close();
     evB.close();
@@ -136,6 +161,21 @@ test('código inexistente y jugador ajeno', async () => {
 });
 
 test('rango se achica con las pistas', () => {
-  const p = { guesses: [{ n: 500, hint: 'mayor' }, { n: 750, hint: 'menor' }, { n: 600, hint: 'mayor' }] };
-  assert.deepStrictEqual(game.rangeFor(p), { low: 601, high: 749 });
+  const history = [{ n: 500, hint: 'mayor' }, { n: 750, hint: 'menor' }, { n: 600, hint: 'mayor' }];
+  assert.deepStrictEqual(game.rangeFor(history), { low: 601, high: 749 });
+});
+
+test('consulta de partida para reconectar', async () => {
+  const server = await startServer();
+  const base = `http://localhost:${server.address().port}`;
+  try {
+    const a = await post(base, '/api/create', { name: 'Ana' });
+    const ok = await fetch(`${base}/api/room?code=${a.body.code}&playerId=${a.body.playerId}`);
+    assert.strictEqual(ok.status, 200);
+    const gone = await fetch(`${base}/api/room?code=ZZZZ&playerId=x`);
+    assert.strictEqual(gone.status, 404);
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
 });

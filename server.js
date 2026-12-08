@@ -112,6 +112,11 @@ function createServer() {
     try {
       if (req.method === 'GET' && url.pathname === '/api/events') return handleEvents(req, res, url);
       if (req.method === 'GET' && url.pathname === '/healthz') return sendJson(res, 200, { ok: true });
+      if (req.method === 'GET' && url.pathname === '/api/room') {
+        const room = game.getRoom(url.searchParams.get('code'));
+        const ok = !!(room && game.getPlayer(room, url.searchParams.get('playerId')));
+        return sendJson(res, ok ? 200 : 404, { ok });
+      }
       if (req.method === 'POST' && url.pathname.startsWith('/api/')) return await handleApi(req, res, url);
       if (req.method === 'GET' && STATIC[url.pathname]) {
         const [file, type] = STATIC[url.pathname];

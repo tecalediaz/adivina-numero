@@ -8,13 +8,14 @@
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+  <button id="btn-sound" class="sound-toggle" type="button" aria-label="Silenciar sonido" aria-pressed="false">🔊</button>
   <main class="app">
     <!-- Inicio -->
     <section id="home" class="screen">
       <header class="brand">
         <div class="brand-num">0<span>–</span>1000</div>
         <h1>Adiviná el número</h1>
-        <p class="sub">Duelo para dos celulares. El primero que lo encuentra, gana.</p>
+        <p class="sub">Duelo por turnos para dos celulares. El primero que lo encuentra, gana.</p>
       </header>
 
       <label class="field">
@@ -53,6 +54,7 @@
         </div>
         <div class="vs">
           <span class="room-code" id="game-code">----</span>
+          <span class="score" aria-label="Rondas ganadas"><b id="me-wins" class="w-me">0</b><i>–</i><b id="opp-wins" class="w-opp">0</b></span>
           <span class="round" id="round">Ronda 1</span>
         </div>
         <div class="player opp">
@@ -67,6 +69,8 @@
         <div class="bar"><div id="bar-fill" class="bar-fill"></div></div>
       </div>
 
+      <div id="turn" class="turn">Tu turno</div>
+
       <div id="hint" class="hint">Escribí un número y probá suerte</div>
 
       <form id="guess-form" class="guess">
@@ -75,7 +79,14 @@
       </form>
       <p id="game-error" class="error" role="alert"></p>
 
-      <ol id="history" class="history" aria-label="Tus intentos"></ol>
+      <div class="legend"><span class="me">● vos</span><span class="opp">● rival</span></div>
+      <ol id="history" class="history" aria-label="Intentos de la ronda"></ol>
+
+      <section id="rounds-box" class="rounds" hidden>
+        <h3>Historial de rondas</h3>
+        <p id="leader" class="leader"></p>
+        <ol id="rounds" class="rounds-list"></ol>
+      </section>
 
       <button class="btn ghost js-leave">Salir de la partida</button>
 
@@ -87,6 +98,7 @@
           <p class="sub">El número era</p>
           <div id="result-secret" class="big-code secret">0</div>
           <p id="result-detail" class="sub"></p>
+          <p id="result-score" class="result-score"></p>
           <button id="btn-rematch" class="btn primary">Revancha</button>
           <p id="rematch-status" class="sub small"></p>
           <button class="btn ghost js-leave">Salir</button>

@@ -27,11 +27,16 @@ function cleanName(name, fallback) {
 }
 
 function newPlayer(name) {
-  return { id: crypto.randomUUID(), name, guesses: [], rematch: false, clients: new Set() };
+  return { id: crypto.randomUUID(), name, rematch: false, clients: new Set() };
 }
 
 function touch(room) {
   room.updatedAt = Date.now();
+}
+
+// El que arranca se alterna en cada ronda: ronda 1 el que creó la partida, ronda 2 el otro, etc.
+function starterFor(room) {
+  return room.players[(room.round - 1) % room.players.length].id;
 }
 
 function createRoom(name) {
@@ -41,6 +46,9 @@ function createRoom(name) {
     secret: randomSecret(),
     status: 'waiting', // waiting | playing | finished
     players: [host],
+    history: [], // { by: playerId, n, hint } — compartido por los dos
+    rounds: [], // rondas terminadas: { round, winner, secret, attempts, winnerAttempts }
+    turn: null,
     winner: null,
     round: 1,
     updatedAt: Date.now(),
@@ -64,12 +72,14 @@ function joinRoom(code, name) {
   const player = newPlayer(cleanName(name, 'Jugador 2'));
   room.players.push(player);
   room.status = 'playing';
+  room.turn = starterFor(room);
   touch(room);
   return { room, player };
 }
 
 function guess(room, player, value) {
   if (room.status !== 'playing') throw new GameError('La partida no está en juego', 409);
+  if (room.turn !== player.id) throw new GameError('Esperá tu turno', 409);
   const n = Number(value);
   if (!Number.isInteger(n) || n < MIN || n > MAX) {
     throw new GameError(`Ingresá un número entero entre ${MIN} y ${MAX}`, 400);
@@ -78,10 +88,20 @@ function guess(room, player, value) {
   if (n === room.secret) hint = 'correcto';
   else if (n < room.secret) hint = 'mayor';
   else hint = 'menor';
-  player.guesses.push({ n, hint });
+  room.history.push({ by: player.id, n, hint });
   if (hint === 'correcto') {
     room.status = 'finished';
     room.winner = player.id;
+    room.turn = null;
+    room.rounds.push({
+      round: room.round,
+      winner: player.id,
+      secret: room.secret,
+      attempts: room.history.length,
+      winnerAttempts: room.history.filter((g) => g.by === player.id).length,
+    });
+  } else {
+    room.turn = room.players.find((p) => p !== player).id;
   }
   touch(room);
   return hint;
@@ -95,48 +115,59 @@ function rematch(room, player) {
     room.status = 'playing';
     room.winner = null;
     room.round += 1;
-    for (const p of room.players) {
-      p.guesses = [];
-      p.rematch = false;
-    }
+    room.history = [];
+    room.turn = starterFor(room);
+    for (const p of room.players) p.rematch = false;
   }
   touch(room);
 }
 
-function rangeFor(player) {
+function rangeFor(history) {
   let low = MIN;
   let high = MAX;
-  for (const g of player.guesses) {
+  for (const g of history) {
     if (g.hint === 'mayor' && g.n + 1 > low) low = g.n + 1;
     if (g.hint === 'menor' && g.n - 1 < high) high = g.n - 1;
   }
   return { low, high };
 }
 
-// Estado que ve cada jugador: nunca incluye el secreto (salvo al terminar)
-// ni los números que probó el rival.
+function winsOf(room, player) {
+  return room.rounds.filter((r) => r.winner === player.id).length;
+}
+
+function attemptsOf(room, player) {
+  return room.history.filter((g) => g.by === player.id).length;
+}
+
+// Estado que ve cada jugador: nunca incluye el secreto salvo al terminar.
 function viewFor(room, player) {
   const opp = room.players.find((p) => p !== player) || null;
+  const who = (id) => (id === player.id ? 'me' : 'opponent');
   return {
     code: room.code,
     status: room.status,
     round: room.round,
     min: MIN,
     max: MAX,
+    turn: room.turn ? who(room.turn) : null,
+    history: room.history.map((g) => ({ by: who(g.by), n: g.n, hint: g.hint })),
+    range: rangeFor(room.history),
+    rounds: room.rounds.map((r) => ({ ...r, winner: who(r.winner) })),
     me: {
       name: player.name,
-      attempts: player.guesses.length,
-      history: player.guesses,
-      range: rangeFor(player),
+      attempts: attemptsOf(room, player),
+      wins: winsOf(room, player),
       rematch: player.rematch,
     },
     opponent: opp && {
       name: opp.name,
-      attempts: opp.guesses.length,
+      attempts: attemptsOf(room, opp),
+      wins: winsOf(room, opp),
       connected: opp.clients.size > 0,
       rematch: opp.rematch,
     },
-    winner: room.winner ? (room.winner === player.id ? 'me' : 'opponent') : null,
+    winner: room.winner ? who(room.winner) : null,
     secret: room.status === 'finished' ? room.secret : null,
   };
 }
